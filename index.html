@@ -1,371 +1,939 @@
+
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#10131b">
-  <title>Rust Global Chat</title>
-  <style>
-    :root {
-      color-scheme: dark;
-      --bg: #0d1017;
-      --panel: #171c27;
-      --panel2: #202737;
-      --line: #30394b;
-      --text: #f2f4f8;
-      --muted: #9ca8bb;
-      --orange: #e8753d;
-      --orange2: #ff925b;
-      --green: #62c795;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0; min-height: 100vh; background:
-        radial-gradient(circle at 15% 0%, rgba(232,117,61,.13), transparent 32rem),
-        var(--bg);
-      color: var(--text); font: 15px/1.45 system-ui, -apple-system, Segoe UI, sans-serif;
-      display: flex; justify-content: center; padding: 24px 14px;
-    }
-    .app { width: min(900px, 100%); display: flex; flex-direction: column; min-height: min(850px, calc(100vh - 48px)); }
-    header {
-      display: flex; align-items: center; justify-content: space-between; gap: 16px;
-      padding: 18px 20px; background: rgba(23,28,39,.94); border: 1px solid var(--line);
-      border-radius: 18px 18px 0 0;
-    }
-    .brand { display:flex; align-items:center; gap:12px; min-width:0; }
-    .mark {
-      width:42px;height:42px;border-radius:12px;display:grid;place-items:center;
-      background:linear-gradient(145deg,var(--orange),#9c4428);font-size:22px;font-weight:900;
-      box-shadow:0 7px 22px #e8753d30;
-    }
-    h1 { font-size:18px; margin:0; letter-spacing:.2px; }
-    .sub { color:var(--muted);font-size:12px;margin-top:2px; }
-    .status { color:var(--green);font-size:12px;white-space:nowrap; }
-    .toolbar {
-      display:flex;align-items:center;justify-content:space-between;gap:12px;
-      padding:12px 18px;background:#131823;border-left:1px solid var(--line);border-right:1px solid var(--line);
-    }
-    .toolbar label { color:var(--muted);font-size:12px; }
-    select,input,button { font:inherit; }
-    select,.name-input {
-      background:var(--panel2);color:var(--text);border:1px solid var(--line);
-      border-radius:9px;padding:9px 11px;outline:none;
-    }
-    select:focus,input:focus { border-color:var(--orange); }
-    .chat {
-      flex:1; min-height:300px; overflow-y:auto; padding:20px;
-      background:rgba(18,23,33,.96);border:1px solid var(--line);border-top:0;
-    }
-    .welcome {
-      text-align:center;color:var(--muted);padding:26px 12px 30px;
-      border-bottom:1px solid var(--line);margin-bottom:18px;
-    }
-    .welcome strong { color:var(--text);display:block;font-size:16px;margin-bottom:5px; }
-    .message { display:flex;gap:10px;margin:0 0 17px;align-items:flex-start; }
-    .avatar {
-      flex:0 0 34px;width:34px;height:34px;border-radius:10px;background:#354258;
-      display:grid;place-items:center;font-weight:800;color:#fff;font-size:13px;
-    }
-    .bubble-wrap { min-width:0;max-width:calc(100% - 44px); }
-    .meta { display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:0 0 5px; }
-    .author { font-weight:700;font-size:13px; }
-    .time { color:var(--muted);font-size:11px; }
-    .bubble {
-      background:var(--panel2);border:1px solid #30394b;border-radius:4px 13px 13px 13px;
-      padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere;
-    }
-    .translation {
-      margin-top:7px;padding:9px 11px;border-left:2px solid var(--orange);
-      background:#e8753d12;border-radius:0 9px 9px 0;color:#ffd0b8;
-      white-space:pre-wrap;overflow-wrap:anywhere;
-    }
-    .translation small { display:block;color:var(--orange2);font-size:10px;text-transform:uppercase;letter-spacing:.7px;margin-bottom:3px; }
-    .mine .avatar { background:#985334; }
-    .mine .bubble { background:#293040;border-color:#4a5365; }
-    .composer {
-      padding:15px;background:var(--panel);border:1px solid var(--line);border-top:0;
-      border-radius:0 0 18px 18px;
-    }
-    .identity {display:flex;gap:9px;align-items:center;margin-bottom:10px;flex-wrap:wrap;}
-    .identity .name-input {width:190px;max-width:100%;}
-    .identity span {color:var(--muted);font-size:12px;}
-    .send-row {display:flex;gap:10px;}
-    #messageInput {
-      flex:1;min-width:0;resize:vertical;min-height:48px;max-height:150px;
-      background:#0f141e;color:var(--text);border:1px solid var(--line);border-radius:11px;
-      padding:12px;outline:none;
-    }
-    button {
-      border:0;border-radius:11px;padding:0 20px;background:var(--orange);color:#1b120e;
-      font-weight:800;cursor:pointer;transition:filter .15s,transform .15s;
-    }
-    button:hover {filter:brightness(1.1);} button:active {transform:scale(.98);}
-    button:disabled {opacity:.55;cursor:not-allowed;}
-    .hint {display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:11px;margin-top:9px;}
-    .notice {color:#ffc08e;min-height:16px;font-size:12px;margin-top:8px;}
-    .setup {
-      margin-top:14px;padding:13px 15px;border:1px solid #6d4c37;background:#3a281d55;
-      border-radius:12px;color:#eac6ae;font-size:12px;
-    }
-    .setup strong {color:#ffd0b8;}
-    @media(max-width:560px) {
-      body{padding:8px}.app{min-height:calc(100vh - 16px)}
-      header{padding:14px}.toolbar{padding:10px 13px}.chat{padding:14px}
-      .status{font-size:10px}.send-row{align-items:stretch}
-      button{padding:0 14px}.hint{flex-direction:column;gap:3px}
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10090b">
+<title>RedruM Global Chat</title>
+
+<style>
+:root {
+  color-scheme: dark;
+  --bg:#10090b;
+  --panel:#1b1114;
+  --panel2:#28191d;
+  --red:#a51e2b;
+  --red2:#e13a46;
+  --bone:#eee4da;
+  --muted:#a99491;
+  --line:#593038;
+  --green:#75ce91;
+}
+
+* { box-sizing:border-box; }
+
+body {
+  margin:0;
+  min-height:100vh;
+  padding:20px;
+  color:var(--bone);
+  font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:
+    radial-gradient(ellipse at 50% 0%,#76202c55,transparent 600px),
+    linear-gradient(135deg,#0c0809,#1b1013 55%,#0b0809);
+}
+
+.app {
+  max-width:1400px;
+  min-height:calc(100vh - 40px);
+  margin:auto;
+}
+
+.hero {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:20px;
+  min-height:170px;
+  padding:28px;
+  position:relative;
+  overflow:hidden;
+  border:1px solid #78323b;
+  border-bottom:3px solid var(--red2);
+  background:
+    linear-gradient(90deg,#10090bf5,#241014e8,#35131999),
+    repeating-linear-gradient(135deg,#29191c 0 12px,#1b1113 12px 24px);
+}
+
+.brand {
+  display:flex;
+  align-items:center;
+  gap:18px;
+  position:relative;
+  z-index:1;
+}
+
+.logo {
+  width:76px;
+  height:76px;
+  display:grid;
+  place-items:center;
+  border:2px solid #d64a53;
+  border-radius:8px;
+  background:linear-gradient(145deg,#b32432,#401018);
+  color:white;
+  font-size:44px;
+  font-weight:1000;
+  text-shadow:3px 3px #390c12;
+  box-shadow:0 0 28px #b5222c55;
+}
+
+h1 {
+  margin:0;
+  font-size:clamp(27px,4vw,47px);
+  line-height:1.1;
+  font-weight:1000;
+  text-transform:uppercase;
+  letter-spacing:1px;
+}
+
+h1 span { color:var(--red2); }
+
+.subtitle {
+  margin-top:8px;
+  color:#d1b7ae;
+  font-size:11px;
+  letter-spacing:3px;
+  text-transform:uppercase;
+}
+
+.hero-text {
+  text-align:right;
+  text-transform:uppercase;
+  font-weight:900;
+  letter-spacing:2px;
+  font-size:15px;
+  position:relative;
+  z-index:1;
+}
+
+.hero-text strong {
+  display:block;
+  color:var(--red2);
+  font-size:20px;
+}
+
+.navbar {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:10px;
+  padding:12px 16px;
+  background:#150e10;
+  border:1px solid var(--line);
+  border-top:0;
+}
+
+.nav-links {
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+}
+
+.nav-item {
+  padding:8px 12px;
+  color:#cbbab3;
+  font-size:11px;
+  font-weight:900;
+  text-transform:uppercase;
+  letter-spacing:1px;
+  border-radius:4px;
+}
+
+.nav-item.active {
+  background:#76202a;
+  border:1px solid #bd3944;
+  color:white;
+}
+
+.status {
+  color:var(--green);
+  font-size:12px;
+  font-weight:800;
+  white-space:nowrap;
+}
+
+.layout {
+  display:grid;
+  grid-template-columns:220px minmax(0,1fr) 220px;
+  gap:10px;
+  margin-top:10px;
+  min-height:600px;
+}
+
+.sidebar,
+.main {
+  background:linear-gradient(160deg,#211619,#120d0f);
+  border:1px solid var(--line);
+  border-radius:5px;
+}
+
+.sidebar { padding:14px; }
+
+.sidebar-section {
+  padding:10px 0 15px;
+  border-bottom:1px solid #43272c;
+  margin-bottom:12px;
+}
+
+.sidebar-section:last-child {
+  border-bottom:0;
+}
+
+.sidebar h2 {
+  margin:0 0 12px;
+  color:#ed555e;
+  font-size:12px;
+  font-weight:900;
+  letter-spacing:1.5px;
+  text-transform:uppercase;
+}
+
+.side-item {
+  padding:9px 8px;
+  margin:4px 0;
+  border-radius:4px;
+  color:#d8c9c1;
+  font-size:13px;
+}
+
+.side-item.selected {
+  background:linear-gradient(90deg,#76202a,#41151b);
+  border-left:3px solid #ed454d;
+  color:white;
+}
+
+.side-note {
+  padding-left:10px;
+  color:var(--muted);
+  font-size:11px;
+}
+
+.main {
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  overflow:hidden;
+}
+
+.toolbar {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:15px;
+  background:#241719;
+  border-bottom:1px solid var(--line);
+}
+
+.room-title {
+  font-weight:900;
+  letter-spacing:1px;
+  text-transform:uppercase;
+}
+
+.room-title small {
+  display:block;
+  margin-top:3px;
+  color:var(--muted);
+  font-size:11px;
+  font-weight:400;
+  text-transform:none;
+  letter-spacing:0;
+}
+
+label {
+  color:var(--muted);
+  font-size:10px;
+  text-transform:uppercase;
+  letter-spacing:1px;
+}
+
+select,
+input,
+textarea,
+button {
+  font:inherit;
+}
+
+select,
+.name-input {
+  padding:9px 11px;
+  color:var(--bone);
+  background:#100c0e;
+  border:1px solid #704047;
+  border-radius:5px;
+  outline:none;
+}
+
+select:focus,
+input:focus,
+textarea:focus {
+  border-color:#e34a52;
+}
+
+.chat {
+  flex:1;
+  min-height:350px;
+  overflow-y:auto;
+  padding:20px;
+  background:
+    linear-gradient(#120d0ef2,#120d0ef2),
+    repeating-linear-gradient(135deg,#291b1c 0 18px,#1d1517 18px 36px);
+}
+
+.welcome {
+  padding:20px 12px 24px;
+  margin-bottom:20px;
+  text-align:center;
+  color:var(--muted);
+  border-bottom:1px solid #48282d;
+}
+
+.welcome strong {
+  display:block;
+  margin-bottom:5px;
+  color:var(--bone);
+  font-size:16px;
+  text-transform:uppercase;
+  letter-spacing:1px;
+}
+
+.message {
+  display:flex;
+  align-items:flex-start;
+  gap:11px;
+  margin-bottom:18px;
+}
+
+.avatar {
+  flex:0 0 36px;
+  width:36px;
+  height:36px;
+  display:grid;
+  place-items:center;
+  border:1px solid #a3434a;
+  border-radius:5px;
+  background:linear-gradient(145deg,#7b2932,#291317);
+  color:white;
+  font-weight:900;
+}
+
+.bubble-wrap {
+  min-width:0;
+  max-width:calc(100% - 47px);
+}
+
+.meta {
+  display:flex;
+  flex-wrap:wrap;
+  gap:9px;
+  align-items:center;
+  margin-bottom:5px;
+}
+
+.author {
+  color:#ef6268;
+  font-size:13px;
+  font-weight:800;
+}
+
+.time {
+  color:#9c8985;
+  font-size:11px;
+}
+
+.bubble {
+  padding:10px 12px;
+  border:1px solid #513238;
+  border-radius:3px 8px 8px 8px;
+  background:#241a1c;
+  color:#f0e7e1;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+
+.translation {
+  margin-top:7px;
+  padding:9px 11px;
+  border-left:3px solid #d63a44;
+  border-radius:0 6px 6px 0;
+  background:#581d2538;
+  color:#f1c8c1;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+
+.translation small {
+  display:block;
+  margin-bottom:3px;
+  color:#ef666b;
+  font-size:10px;
+  letter-spacing:1px;
+  text-transform:uppercase;
+}
+
+.mine .avatar {
+  background:linear-gradient(145deg,#a52a34,#51151d);
+}
+
+.mine .bubble {
+  background:#2c1b20;
+  border-color:#8a343d;
+}
+
+.composer {
+  padding:15px;
+  background:#1a1214;
+  border-top:1px solid var(--line);
+}
+
+.identity {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:9px;
+  margin-bottom:10px;
+}
+
+.name-input {
+  width:190px;
+  max-width:100%;
+}
+
+.identity span {
+  color:var(--muted);
+  font-size:11px;
+}
+
+.send-row {
+  display:flex;
+  gap:10px;
+}
+
+#messageInput {
+  flex:1;
+  min-width:0;
+  min-height:49px;
+  max-height:150px;
+  resize:vertical;
+  padding:12px;
+  color:var(--bone);
+  background:#100c0e;
+  border:1px solid #704047;
+  border-radius:5px;
+  outline:none;
+}
+
+button {
+  padding:0 22px;
+  border:1px solid #e44b53;
+  border-radius:5px;
+  background:linear-gradient(180deg,#c42c37,#7d1822);
+  color:white;
+  font-weight:900;
+  letter-spacing:1px;
+  text-transform:uppercase;
+  cursor:pointer;
+}
+
+button:hover { filter:brightness(1.15); }
+button:disabled { opacity:.55; cursor:not-allowed; }
+
+.hint {
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+  margin-top:9px;
+  color:var(--muted);
+  font-size:11px;
+}
+
+.notice {
+  min-height:16px;
+  margin-top:8px;
+  color:#e8a16a;
+  font-size:12px;
+}
+
+.info-card {
+  padding:12px;
+  margin-bottom:10px;
+  border:1px solid #4d2c31;
+  border-radius:5px;
+  background:#211719;
+}
+
+.info-card strong {
+  color:#f0dcd4;
+  font-size:12px;
+}
+
+.info-card p {
+  margin:7px 0 0;
+  color:#bca9a3;
+  font-size:12px;
+}
+
+.brand-link {
+  padding:10px 0;
+  border-bottom:1px solid #40282c;
+  color:#e5d4cb;
+  font-size:12px;
+}
+
+.brand-link b { color:#ef6268; }
+
+.status-dot {
+  display:inline-block;
+  width:7px;
+  height:7px;
+  margin-right:6px;
+  border-radius:50%;
+  background:var(--green);
+  box-shadow:0 0 9px #78c98a88;
+}
+
+.setup {
+  padding:12px;
+  margin-top:10px;
+  border:1px solid #80513b;
+  border-radius:6px;
+  background:#3a281d55;
+  color:#eac6ae;
+  font-size:12px;
+}
+
+@media(max-width:950px) {
+  .layout { grid-template-columns:180px minmax(0,1fr); }
+  .rightside { display:none; }
+}
+
+@media(max-width:620px) {
+  body { padding:7px; }
+  .app { min-height:calc(100vh - 14px); }
+  .hero { min-height:120px; padding:16px; }
+  .logo { width:52px;height:52px;font-size:30px; }
+  .brand { gap:11px; }
+  .subtitle { font-size:9px;letter-spacing:1.5px; }
+  .hero-text { display:none; }
+  .layout { display:flex;flex-direction:column;min-height:0; }
+  .leftside { display:none; }
+  .navbar { padding:8px; }
+  .nav-item { padding:7px 8px;font-size:10px; }
+  .toolbar { padding:11px; }
+  .chat { min-height:330px;padding:13px; }
+  .send-row { align-items:stretch; }
+  button { padding:0 14px; }
+  .hint { flex-direction:column;gap:3px; }
+}
+</style>
 </head>
+
 <body>
-  <main class="app">
-    <header>
-      <div class="brand">
-        <div class="mark">R</div>
-        <div>
-          <h1>Rust Global Chat</h1>
-          <div class="sub">English • Türkçe • One community</div>
+<main class="app">
+
+<header class="hero">
+  <div class="brand">
+    <div class="logo">R</div>
+    <div>
+      <h1><span>RedruM</span> Global Chat</h1>
+      <div class="subtitle">Rust • Chat • Community</div>
+    </div>
+  </div>
+  <div class="hero-text">
+    One community.
+    <br>Many languages.
+    <strong>Play together.</strong>
+  </div>
+</header>
+
+<nav class="navbar">
+  <div class="nav-links">
+    <span class="nav-item active">◉ Global Chat</span>
+    <span class="nav-item">◎ Languages</span>
+    <span class="nav-item">▣ Community</span>
+  </div>
+  <div class="status" id="connectionStatus">● Connecting…</div>
+</nav>
+
+<div class="layout">
+
+<aside class="sidebar leftside">
+  <div class="sidebar-section">
+    <h2>◈ Chat channels</h2>
+    <div class="side-item selected">◉ Global Lobby</div>
+    <div class="side-note">All languages welcome</div>
+    <div class="side-item">⚒ Rust Community</div>
+    <div class="side-item">⇄ Trading & Team-ups</div>
+  </div>
+
+  <div class="sidebar-section">
+    <h2>◈ Languages</h2>
+    <div class="side-item">🇬🇧 English</div>
+    <div class="side-item">🇹🇷 Türkçe</div>
+    <div class="side-note">Choose your language above.</div>
+  </div>
+
+  <div class="sidebar-section">
+    <h2>◈ RedruM network</h2>
+    <div class="side-item">♨ RedruM Soups</div>
+    <div class="side-item">✦ RedruM Budz</div>
+    <div class="side-note">More from the RedruM community.</div>
+  </div>
+</aside>
+
+<section class="main">
+
+  <section class="toolbar">
+    <div class="room-title">
+      ◉ Global Lobby
+      <small>Speak your language. Meet the community.</small>
+    </div>
+
+    <div>
+      <label for="language">Your language</label><br>
+      <select id="language">
+        <option value="en">🇬🇧 English</option>
+        <option value="tr">🇹🇷 Türkçe</option>
+      </select>
+    </div>
+  </section>
+
+  <section class="chat" id="chat" aria-live="polite">
+    <div class="welcome">
+      <strong>Welcome to RedruM Global Chat</strong>
+      Speak your language. Messages are translated for the other side.
+    </div>
+    <div id="messages"></div>
+  </section>
+
+  <section class="composer">
+    <div class="identity">
+      <input class="name-input" id="playerName"
+        maxlength="24" placeholder="Your player name"
+        autocomplete="nickname">
+      <span>Your name is shown with every message.</span>
+    </div>
+
+    <div class="send-row">
+      <textarea id="messageInput" maxlength="1500" rows="2"
+        placeholder="Write a message… (Enter to send, Shift + Enter for a new line)"></textarea>
+      <button id="sendButton" type="button">Send ↗</button>
+    </div>
+
+    <div class="hint">
+      <span>Respect the community. No spam.</span>
+      <span id="charCount">0 / 1500</span>
+    </div>
+
+    <div class="notice" id="notice"></div>
+  </section>
+</section>
+
+<aside class="sidebar rightside">
+  <div class="sidebar-section">
+    <h2>◈ Outpost status</h2>
+
+    <div class="info-card">
+      <div><span class="status-dot"></span><strong>Chat connection</strong></div>
+      <p>Live messages appear here as the community talks.</p>
+    </div>
+
+    <div class="info-card">
+      <strong>Automatic translation</strong>
+      <p>Choose English or Turkish. Messages written in the other language receive a translation.</p>
+    </div>
+  </div>
+
+  <div class="sidebar-section">
+    <h2>◈ RedruM network</h2>
+
+    <div class="info-card">
+      <strong>Built for the Rust community</strong>
+      <p>A meeting point for players, teams and communities across language barriers.</p>
+    </div>
+
+    <div class="brand-link">
+      <b>RedruM Soups</b><br>
+      One part of the RedruM family
+    </div>
+
+    <div class="brand-link">
+      <b>RedruM Budz</b><br>
+      One part of the RedruM family
+    </div>
+  </div>
+</aside>
+
+</div>
+</main>
+
+<script type="module">
+import { createClient } from
+"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+// YOUR EXISTING SUPABASE CONNECTION
+const SUPABASE_URL =
+"https://ueexcjwgquuaqicbeflq.supabase.co";
+
+const SUPABASE_ANON_KEY =
+"sb_publishable_OUmxW8s1tzmL4jzgwoCDzA_AmY-wQr8";
+
+const statusEl = document.getElementById("connectionStatus");
+const messagesEl = document.getElementById("messages");
+const chatEl = document.getElementById("chat");
+const languageEl = document.getElementById("language");
+const nameEl = document.getElementById("playerName");
+const inputEl = document.getElementById("messageInput");
+const sendButton = document.getElementById("sendButton");
+const noticeEl = document.getElementById("notice");
+const countEl = document.getElementById("charCount");
+
+nameEl.value = localStorage.getItem("rustGlobalChatName") || "";
+languageEl.value =
+localStorage.getItem("rustGlobalChatLanguage") || "en";
+
+languageEl.addEventListener("change", () => {
+  localStorage.setItem("rustGlobalChatLanguage", languageEl.value);
+  renderMessages();
+});
+
+nameEl.addEventListener("change", () => {
+  localStorage.setItem("rustGlobalChatName", nameEl.value.trim());
+});
+
+inputEl.addEventListener("input", () => {
+  countEl.textContent = `${inputEl.value.length} / 1500`;
+});
+
+let supabase = null;
+let allMessages = [];
+const translationCache = new Map();
+
+function setNotice(message, isError = false) {
+  noticeEl.textContent = message;
+  noticeEl.style.color = isError ? "#ff9b87" : "#e8a16a";
+}
+
+function escapeText(value) {
+  return String(value).replace(/[&<>"']/g, ch => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[ch]);
+}
+
+function formatTime(value) {
+  return new Date(value).toLocaleTimeString([], {
+    hour:"2-digit",
+    minute:"2-digit"
+  });
+}
+
+async function translate(text, from, to) {
+  const key = `${from}:${to}:${text}`;
+
+  if (translationCache.has(key)) {
+    return translationCache.get(key);
+  }
+
+  const params = new URLSearchParams({
+    q:text,
+    langpair:`${from}|${to}`
+  });
+
+  const response = await fetch(
+    `https://api.mymemory.translated.net/get?${params}`
+  );
+
+  if (!response.ok) {
+    throw new Error("Translation service unavailable");
+  }
+
+  const data = await response.json();
+  const translated = data?.responseData?.translatedText;
+
+  if (!translated) {
+    throw new Error("No translation returned");
+  }
+
+  translationCache.set(key, translated);
+  return translated;
+}
+
+async function renderMessages() {
+  const target = languageEl.value;
+
+  const wasNearBottom =
+    chatEl.scrollHeight - chatEl.scrollTop - chatEl.clientHeight < 100;
+
+  messagesEl.innerHTML = "";
+
+  for (const msg of allMessages) {
+    const item = document.createElement("article");
+
+    item.className =
+      "message" +
+      (msg.player_name === nameEl.value.trim() ? " mine" : "");
+
+    const initial =
+      (msg.player_name || "?").trim().charAt(0).toUpperCase() || "?";
+
+    const originalLanguage = msg.language === "tr" ? "tr" : "en";
+
+    item.innerHTML = `
+      <div class="avatar">${escapeText(initial)}</div>
+      <div class="bubble-wrap">
+        <div class="meta">
+          <span class="author">${escapeText(msg.player_name)}</span>
+          <span class="time">${formatTime(msg.created_at)}</span>
+        </div>
+        <div class="bubble">${escapeText(msg.body)}</div>
+        <div class="translation" hidden>
+          <small>Translation</small>
+          <span></span>
         </div>
       </div>
-      <div class="status" id="connectionStatus">● Connecting…</div>
-    </header>
+    `;
 
-    <section class="toolbar">
-      <div>
-        <label for="language">Translate messages into</label><br>
-        <select id="language">
-          <option value="en">🇬🇧 English</option>
-          <option value="tr">🇹🇷 Türkçe</option>
-        </select>
-      </div>
-      <div style="text-align:right">
-        <label>Room</label><br>
-        <strong># global-chat</strong>
-      </div>
-    </section>
+    messagesEl.appendChild(item);
 
-    <section class="chat" id="chat" aria-live="polite">
-      <div class="welcome">
-        <strong>Welcome to Rust Global Chat</strong>
-        Speak your language. Messages are translated for the other side.
-      </div>
-      <div id="messages"></div>
-    </section>
+    const translationBox = item.querySelector(".translation");
+    const translationText = translationBox.querySelector("span");
 
-    <section class="composer">
-      <div class="identity">
-        <input class="name-input" id="playerName" maxlength="24" placeholder="Your player name" autocomplete="nickname">
-        <span>Your name is shown with every message.</span>
-      </div>
-      <div class="send-row">
-        <textarea id="messageInput" maxlength="1500" rows="2" placeholder="Write a message… (Enter to send, Shift + Enter for a new line)"></textarea>
-        <button id="sendButton" type="button">Send</button>
-      </div>
-      <div class="hint"><span>Be respectful. No spam.</span><span id="charCount">0 / 1500</span></div>
-      <div class="notice" id="notice"></div>
-    </section>
+    if (originalLanguage !== target) {
+      translationBox.hidden = false;
+      translationText.textContent = "Translating…";
 
-    <aside class="setup" id="setupNotice">
-      <strong>Setup needed:</strong> connect this page to your Supabase project by adding your project URL and anon key in the code. See the setup instructions below the code file in the ChatGPT message.
-    </aside>
-  </main>
+      try {
+        translationText.textContent =
+          await translate(msg.body, originalLanguage, target);
+      } catch {
+        translationText.textContent =
+          "Translation unavailable. Original message is shown above.";
+      }
+    }
+  }
 
-  <!--
-    RUST GLOBAL CHAT SETUP
-    1. Create a project at https://supabase.com
-    2. In Supabase SQL Editor, run:
-       create table public.messages (
-         id bigint generated by default as identity primary key,
-         player_name text not null,
-         body text not null,
-         language text not null default 'en' check (language in ('en', 'tr')),
-         created_at timestamptz not null default now()
-       );
-       alter table public.messages enable row level security;
-       create policy "Anyone can read chat messages"
-         on public.messages for select to anon using (true);
-       create policy "Anyone can send chat messages"
-         on public.messages for insert to anon
-         with check (char_length(player_name) between 1 and 24
-                     and char_length(body) between 1 and 1500);
-       alter publication supabase_realtime add table public.messages;
+  if (wasNearBottom) {
+    chatEl.scrollTop = chatEl.scrollHeight;
+  }
+}
 
-    3. In Project Settings > API, copy Project URL and anon/public key.
-    4. Replace the two values below. Never put a service_role key in this file.
-    5. Upload this file as index.html to your GitHub repository.
-  -->
+async function loadMessages() {
+  const { data, error } = await supabase
+    .from("messages")
+    .select("*")
+    .order("created_at", { ascending:true })
+    .limit(150);
 
-  <script type="module">
-    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+  if (error) throw error;
 
-    // Replace these two placeholders with your Supabase project details.
-    const SUPABASE_URL = "https://ueexcjwgquuaqicbeflq.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_OUmxW8s1tzmL4jzgwoCDzA_AmY-wQr8";
+  allMessages = data || [];
+  await renderMessages();
+}
 
-    const statusEl = document.getElementById("connectionStatus");
-    const messagesEl = document.getElementById("messages");
-    const chatEl = document.getElementById("chat");
-    const languageEl = document.getElementById("language");
-    const nameEl = document.getElementById("playerName");
-    const inputEl = document.getElementById("messageInput");
-    const sendButton = document.getElementById("sendButton");
-    const noticeEl = document.getElementById("notice");
-    const countEl = document.getElementById("charCount");
-    const setupNotice = document.getElementById("setupNotice");
+async function sendMessage() {
+  const playerName = nameEl.value.trim();
+  const body = inputEl.value.trim();
 
-    nameEl.value = localStorage.getItem("rustGlobalChatName") || "";
-    languageEl.value = localStorage.getItem("rustGlobalChatLanguage") || "en";
-    languageEl.addEventListener("change", () => {
-      localStorage.setItem("rustGlobalChatLanguage", languageEl.value);
-      renderMessages();
+  if (!playerName) {
+    setNotice("Please enter your player name first.", true);
+    nameEl.focus();
+    return;
+  }
+
+  if (!body) {
+    setNotice("Write a message before sending.", true);
+    inputEl.focus();
+    return;
+  }
+
+  sendButton.disabled = true;
+  setNotice("Sending…");
+
+  try {
+    const { error } = await supabase.from("messages").insert({
+      player_name:playerName,
+      body,
+      language:languageEl.value
     });
-    nameEl.addEventListener("change", () => localStorage.setItem("rustGlobalChatName", nameEl.value.trim()));
-    inputEl.addEventListener("input", () => countEl.textContent = `${inputEl.value.length} / 1500`);
 
-    const configured = !SUPABASE_URL.includes("YOUR_") && !SUPABASE_ANON_KEY.includes("YOUR_");
-    let supabase = null;
-    let allMessages = [];
-    const translationCache = new Map();
+    if (error) throw error;
 
-    function setNotice(message, isError = false) {
-      noticeEl.textContent = message;
-      noticeEl.style.color = isError ? "#ff9b87" : "#ffc08e";
-    }
+    localStorage.setItem("rustGlobalChatName", playerName);
+    inputEl.value = "";
+    countEl.textContent = "0 / 1500";
+    setNotice("");
 
-    function escapeText(value) {
-      return String(value).replace(/[&<>"']/g, ch => ({
-        "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
-      })[ch]);
-    }
+  } catch (error) {
+    console.error(error);
+    setNotice("Message could not be sent. Please try again.", true);
+  } finally {
+    sendButton.disabled = false;
+  }
+}
 
-    function formatTime(value) {
-      return new Date(value).toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
-    }
+sendButton.addEventListener("click", sendMessage);
 
-    async function translate(text, from, to) {
-      const key = `${from}:${to}:${text}`;
-      if (translationCache.has(key)) return translationCache.get(key);
-      const params = new URLSearchParams({ q:text, langpair:`${from}|${to}` });
-      const response = await fetch(`https://api.mymemory.translated.net/get?${params}`);
-      if (!response.ok) throw new Error("Translation service unavailable");
-      const data = await response.json();
-      const translated = data?.responseData?.translatedText;
-      if (!translated) throw new Error("No translation returned");
-      translationCache.set(key, translated);
-      return translated;
-    }
+inputEl.addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    sendMessage();
+  }
+});
 
-    async function renderMessages() {
-      const target = languageEl.value;
-      const wasNearBottom = chatEl.scrollHeight - chatEl.scrollTop - chatEl.clientHeight < 100;
-      messagesEl.innerHTML = "";
-      for (const msg of allMessages) {
-        const item = document.createElement("article");
-        item.className = "message" + (msg.player_name === nameEl.value.trim() ? " mine" : "");
-        const initial = (msg.player_name || "?").trim().charAt(0).toUpperCase() || "?";
-        const originalLanguage = msg.language === "tr" ? "tr" : "en";
-        item.innerHTML = `
-          <div class="avatar">${escapeText(initial)}</div>
-          <div class="bubble-wrap">
-            <div class="meta">
-              <span class="author">${escapeText(msg.player_name)}</span>
-              <span class="time">${formatTime(msg.created_at)}</span>
-            </div>
-            <div class="bubble">${escapeText(msg.body)}</div>
-            <div class="translation" hidden><small>Translation</small><span></span></div>
-          </div>`;
-        messagesEl.appendChild(item);
+supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-        const translationBox = item.querySelector(".translation");
-        const translationText = translationBox.querySelector("span");
-        if (originalLanguage !== target) {
-          translationBox.hidden = false;
-          translationText.textContent = "Translating…";
-          try {
-            translationText.textContent = await translate(msg.body, originalLanguage, target);
-          } catch {
-            translationText.textContent = "Translation unavailable. Original message is shown above.";
-          }
+try {
+  await loadMessages();
+
+  statusEl.textContent = "● Connected";
+  statusEl.style.color = "var(--green)";
+
+  supabase.channel("public:messages")
+    .on(
+      "postgres_changes",
+      {
+        event:"INSERT",
+        schema:"public",
+        table:"messages"
+      },
+      async payload => {
+        if (!allMessages.some(m => m.id === payload.new.id)) {
+          allMessages.push(payload.new);
+          await renderMessages();
         }
       }
-      if (wasNearBottom) chatEl.scrollTop = chatEl.scrollHeight;
-    }
-
-    async function loadMessages() {
-      const { data, error } = await supabase
-        .from("messages").select("*").order("created_at", {ascending:true}).limit(150);
-      if (error) throw error;
-      allMessages = data || [];
-      await renderMessages();
-    }
-
-    async function sendMessage() {
-      const playerName = nameEl.value.trim();
-      const body = inputEl.value.trim();
-      if (!playerName) { setNotice("Please enter your player name first.", true); nameEl.focus(); return; }
-      if (!body) { setNotice("Write a message before sending.", true); inputEl.focus(); return; }
-      if (!configured) { setNotice("Supabase has not been connected yet. Add your project URL and anon key in the code.", true); return; }
-
-      sendButton.disabled = true;
-      setNotice("Sending…");
-      const { error } = await supabase.from("messages").insert({
-        player_name: playerName,
-        body,
-        language: languageEl.value
-      });
-      sendButton.disabled = false;
-      if (error) {
-        setNotice("Message could not be sent. Check your Supabase setup and connection.", true);
-        console.error(error);
-        return;
-      }
-      localStorage.setItem("rustGlobalChatName", playerName);
-      inputEl.value = "";
-      countEl.textContent = "0 / 1500";
-      setNotice("");
-    }
-
-    sendButton.addEventListener("click", sendMessage);
-    inputEl.addEventListener("keydown", event => {
-      if (event.key === "Enter" && !event.shiftKey) {
-        event.preventDefault();
-        sendMessage();
+    )
+    .subscribe(state => {
+      if (state === "SUBSCRIBED") {
+        statusEl.textContent = "● LIVE";
+        statusEl.style.color = "var(--green)";
+      } else if (
+        state === "CHANNEL_ERROR" ||
+        state === "TIMED_OUT"
+      ) {
+        statusEl.textContent = "● Reconnecting…";
+        statusEl.style.color = "#e6a15b";
       }
     });
 
-    if (!configured) {
-      statusEl.textContent = "● Setup required";
-      statusEl.style.color = "#ffc08e";
-      setupNotice.hidden = false;
-    } else {
-      setupNotice.hidden = true;
-      supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-      try {
-        await loadMessages();
-        statusEl.textContent = "● Connected";
-        statusEl.style.color = "var(--green)";
-        supabase.channel("public:messages")
-          .on("postgres_changes", {event:"INSERT", schema:"public", table:"messages"}, async payload => {
-            if (!allMessages.some(m => m.id === payload.new.id)) {
-              allMessages.push(payload.new);
-              await renderMessages();
-            }
-          })
-          .subscribe(state => {
-            if (state === "SUBSCRIBED") {
-              statusEl.textContent = "● Live";
-              statusEl.style.color = "var(--green)";
-            } else if (state === "CHANNEL_ERROR" || state === "TIMED_OUT") {
-              statusEl.textContent = "● Reconnecting…";
-              statusEl.style.color = "#ffc08e";
-            }
-          });
-      } catch (error) {
-        console.error(error);
-        statusEl.textContent = "● Connection error";
-        statusEl.style.color = "#ff9b87";
-        setNotice("Could not load chat. Check your Supabase URL, key, table and policies.", true);
-      }
-    }
-  </script>
+} catch (error) {
+  console.error(error);
+  statusEl.textContent = "● Connection error";
+  statusEl.style.color = "#ff9b87";
+
+  setNotice(
+    "Could not load chat. Check your Supabase connection and table permissions.",
+    true
+  );
+}
+</script>
 </body>
 </html>
