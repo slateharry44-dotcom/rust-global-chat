@@ -83,6 +83,46 @@ button,input,textarea,select{font:inherit}.app{width:min(1660px,100%);height:100
   .brand h1 { font-size:clamp(30px,8vw,49px); }
 }
 
+
+
+/* REDRUM BLOOD-DRIP BANNER: decorative crimson drips along the lower banner edge */
+.hero {
+  isolation:isolate;
+}
+.hero::after {
+  content:"";
+  position:absolute;
+  z-index:1;
+  left:0;
+  right:0;
+  bottom:-1px;
+  height:34px;
+  pointer-events:none;
+  background:
+    radial-gradient(ellipse 5px 7px at 7% 100%, #4b050b 98%, transparent 100%),
+    radial-gradient(ellipse 7px 12px at 17% 100%, #8d101b 98%, transparent 100%),
+    radial-gradient(ellipse 4px 6px at 29% 100%, #5c0710 98%, transparent 100%),
+    radial-gradient(ellipse 8px 16px at 43% 100%, #8d101b 98%, transparent 100%),
+    radial-gradient(ellipse 5px 9px at 57% 100%, #5c0710 98%, transparent 100%),
+    radial-gradient(ellipse 7px 13px at 70% 100%, #8d101b 98%, transparent 100%),
+    radial-gradient(ellipse 4px 7px at 83% 100%, #5c0710 98%, transparent 100%),
+    radial-gradient(ellipse 8px 15px at 94% 100%, #8d101b 98%, transparent 100%),
+    linear-gradient(to bottom, #8d101b 0 7px, transparent 7px);
+  filter:drop-shadow(0 3px 3px #000);
+  opacity:.94;
+  animation:redrumBloodShimmer 5s ease-in-out infinite;
+}
+@keyframes redrumBloodShimmer {
+  0%,100% { opacity:.82; }
+  50% { opacity:1; }
+}
+@media(max-width:700px) {
+  .hero::after { height:25px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .hero::after { animation:none; }
+}
+
 </style>
 </head><body>
 <main class="app">
